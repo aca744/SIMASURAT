@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pink Finance - Pengelolaan Dokumen Keuangan</title>
+
+<style>
+  /* ========== DASAR ========== */
+  :root{
+    --pink-1:#fff0f6;
+    --pink-2:#ffd6e7;
+    --pink-3:#ffb3d1;
+    --pink-4:#ff8fb8;
+    --pink-5:#e8548c;
+    --teks:#6b3a52;
+    --putih:#ffffff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif;}
+  body{
+    background:linear-gradient(135deg,var(--pink-1),var(--pink-2));
+    color:var(--teks);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .hidden{display:none !important;}
+
+  /* ========== HATI MELAYANG (LATAR BELAKANG) ========== */
+  #hearts-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+  .heart-float{
+    position:absolute;bottom:-40px;
+    animation:naik linear infinite;
+    opacity:.6;
+  }
+  @keyframes naik{
+    0%{transform:translateY(0) rotate(0deg);opacity:0;}
+    10%{opacity:.7;}
+    100%{transform:translateY(-110vh) rotate(360deg);opacity:0;}
+  }
+
+  /* ========== LOADING ========== */
+  #loader{
+    position:fixed;inset:0;z-index:999;
+    background:linear-gradient(135deg,#fff0f6,#ffc2da);
+    display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    transition:opacity .6s, visibility .6s;
+  }
+  #loader.selesai{opacity:0;visibility:hidden;}
+  .loader-heart{
+    font-size:90px;
+    animation:detak 1s ease-in-out infinite;
+    filter:drop-shadow(0 8px 12px rgba(232,84,140,.4));
+  }
+  @keyframes detak{
+    0%,100%{transform:scale(1);}
+    25%{transform:scale(1.25);}
+    50%{transform:scale(1);}
+    75%{transform:scale(1.15);}
+  }
+  .loader-orbit{
+    position:relative;width:200px;height:200px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .orbit-item{
+    position:absolute;font-size:26px;
+    animation:putar 3s linear infinite;
+  }
+  .orbit-item:nth-child(2){animation-delay:-.75s;}
+  .orbit-item:nth-child(3){animation-delay:-1.5s;}
+  .orbit-item:nth-child(4){animation-delay:-2.25s;}
+  @keyframes putar{
+    from{transform:rotate(0deg) translateX(85px) rotate(0deg);}
+    to{transform:rotate(360deg) translateX(85px) rotate(-360deg);}
+  }
+  .loader-title{
+    margin-top:10px;font-size:26px;font-weight:700;color:var(--pink-5);
+  }
+  .loader-sub{margin-top:6px;font-size:15px;color:var(--teks);}
+  .bar{
+    margin-top:22px;width:260px;height:16px;
+    background:#fff;border-radius:20px;overflow:hidden;
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.1);
+  }
+  .bar-isi{
+    height:100%;width:0%;
+    background:linear-gradient(90deg,var(--pink-3),var(--pink-5));
+    border-radius:20px;transition:width .2s;
+  }
+  #persen{margin-top:8px;font-weight:600;color:var(--pink-5);}
+
+  /* ========== LOGIN ========== */
+  #loginPage{
+    position:relative;z-index:1;
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:20px;
+  }
+  .login-box{
+    background:var(--putih);
+    width:100%;max-width:380px;
+    padding:35px 30px;border-radius:28px;
+    box-shadow:0 15px 40px rgba(232,84,140,.25);
+    text-align:center;
+    animation:muncul .7s ease;
+  }
+  @keyframes muncul{
+    from{opacity:0;transform:translateY(30px) scale(.95);}
+    to{opacity:1;transform:translateY(0) scale(1);}
+  }
+  .login-box .logo{font-size:60px;animation:goyang 2s ease-in-out infinite;}
+  @keyframes goyang{
+    0%,100%{transform:rotate(-8deg);}
+    50%{transform:rotate(8deg);}
+  }
+  .login-box h2{color:var(--pink-5);margin:8px 0 4px;}
+  .login-box p{font-size:14px;margin-bottom:22px;}
+  .input-grup{text-align:left;margin-bottom:16px;}
+  .input-grup label{font-size:13px;font-weight:600;}
+  .input-grup input, .input-grup select{
+    width:100%;padding:12px 15px;margin-top:5px;
+    border:2px solid var(--pink-2);border-radius:14px;
+    font-size:14px;outline:none;background:var(--pink-1);
+    color:var(--teks);transition:.3s;
+  }
+  .input-grup input:focus, .input-grup select:focus{
+    border-color:var(--pink-4);background:#fff;
+    box-shadow:0 0 0 4px rgba(255,143,184,.2);
+  }
+  .btn{
+    width:100%;padding:13px;border:none;border-radius:14px;
+    background:linear-gradient(90deg,var(--pink-4),var(--pink-5));
+    color:#fff;font-size:15px;font-weight:700;cursor:pointer;
+    transition:.3s;box-shadow:0 6px 15px rgba(232,84,140,.35);
+  }
+  .btn:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(232,84,140,.45);}
+  #pesanError{color:#d6336c;font-size:13px;margin-top:12px;min-height:18px;}
+  .info-demo{
+    margin-top:14px;font-size:12px;background:var(--pink-1);
+    padding:8px;border-radius:10px;
+  }
+
+  /* ========== APLIKASI UTAMA ========== */
+  #app{position:relative;z-index:1;display:flex;min-height:100vh;}
+  .sidebar{
+    width:240px;background:var(--putih);padding:25px 18px;
+    box-shadow:4px 0 25px rgba(232,84,140,.15);
+    display:flex;flex-direction:column;
+  }
+  .brand{text-align:center;margin-bottom:30px;}
+  .brand .ikon{font-size:42px;display:inline-block;animation:detak 1.5s infinite;}
+  .brand h3{color:var(--pink-5);margin-top:4px;}
+  .menu-item{
+    padding:13px 16px;border-radius:14px;margin-bottom:8px;
+    cursor:pointer;font-weight:600;transition:.3s;
+  }
+  .menu-item:hover{background:var(--pink-1);transform:translateX(5px);}
+  .menu-item.aktif{
+    background:linear-gradient(90deg,var(--pink-3),var(--pink-4));color:#fff;
+  }
+  .btn-keluar{
+    margin-top:auto;padding:12px;border:none;border-radius:14px;
+    background:var(--pink-2);color:var(--pink-5);font-weight:700;
+    cursor:pointer;transition:.3s;
+  }
+  .btn-keluar:hover{background:var(--pink-4);color:#fff;}
+
+  .konten{flex:1;padding:28px;overflow-y:auto;}
+  .header-konten{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:24px;flex-wrap:wrap;gap:10px;
+  }
+  .header-konten h1{font-size:26px;color:var(--pink-5);}
+  .salam{background:#fff;padding:8px 16px;border-radius:20px;font-size:14px;
+    box-shadow:0 4px 10px rgba(232,84,140,.15);}
+
+  /* Kartu statistik */
+  .grid-kartu{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:18px;margin-bottom:26px;
+  }
+  .kartu{
+    background:#fff;border-radius:22px;padding:22px;
+    box-shadow:0 8px 22px rgba(232,84,140,.15);
+    transition:.3s;position:relative;overflow:hidden;
+  }
+  .kartu:hover{transform:translateY(-6px);}
+  .kartu .emoji{font-size:34px;}
+  .kartu h4{font-size:13px;margin-top:8px;opacity:.8;}
+  .kartu .angka{font-size:22px;font-weight:800;color:var(--pink-5);margin-top:4px;}
+
+  .panel{
+    background:#fff;border-radius:22px;padding:22px;margin-bottom:24px;
+    box-shadow:0 8px 22px rgba(232,84,140,.15);
+  }
+  .panel h3{margin-bottom:16px;color:var(--pink-5);}
+
+  /* Grafik batang */
+  .grafik{display:flex;align-items:flex-end;gap:22px;height:200px;padding-top:10px;}
+  .batang-wrap{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;}
+  .batang{
+    width:100%;max-width:70px;border-radius:14px 14px 0 0;
+    background:linear-gradient(to top,var(--pink-5),var(--pink-3));
+    transition:height 1s ease;min-height:4px;
+  }
+  .batang-label{font-size:12px;margin-top:8px;font-weight:600;text-align:center;}
+  .batang-nilai{font-size:12px;margin-bottom:4px;color:var(--pink-5);font-weight:700;}
+
+  /* Form & tabel */
+  .form-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;
+  }
+  .btn-kecil{width:auto;padding:12px 26px;margin-top:6px;}
+  .cari{
+    width:100%;padding:12px 16px;border:2px solid var(--pink-2);
+    border-radius:14px;margin-bottom:14px;outline:none;background:var(--pink-1);
+  }
+  .cari:focus{border-color:var(--pink-4);}
+  .tabel-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{background:var(--pink-2);padding:12px;text-align:left;color:var(--teks);}
+  th:first-child{border-radius:12px 0 0 12px;}
+  th:last-child{border-radius:0 12px 12px 0;}
+  td{padding:12px;border-bottom:1px solid var(--pink-2);}
+  tr:hover td{background:var(--pink-1);}
+  .badge{
+    padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;
+    display:inline-block;
+  }
+  .badge.selesai{background:#d3f9d8;color:#2b8a3e;}
+  .badge.pending{background:#fff3bf;color:#e67700;}
+  .btn-hapus{
+    border:none;background:var(--pink-2);color:var(--pink-5);
+    padding:6px 12px;border-radius:10px;cursor:pointer;font-weight:700;
+  }
+  .btn-hapus:hover{background:var(--pink-5);color:#fff;}
+  .kosong{text-align:center;padding:30px;opacity:.7;}
+
+  /* Notifikasi */
+  #toast{
+    position:fixed;top:20px;right:20px;z-index:1000;
+    background:var(--pink-5);color:#fff;padding:12px 22px;border-radius:16px;
+    box-shadow:0 8px 20px rgba(0,0,0,.2);
+    transform:translateX(150%);transition:.5s;
+  }
+  #toast.tampil{transform:translateX(0);}
+
+  /* Responsif */
+  @media(max-width:760px){
+    #app{flex-direction:column;}
+    .sidebar{width:100%;flex-direction:row;flex-wrap:wrap;gap:8px;padding:12px;align-items:center;}
+    .brand{margin:0;}
+    .menu-item{margin:0;}
+    .btn-keluar{margin:0 0 0 auto;}
+  }
+</style>
+</head>
+
+<body>
+
+<!-- HATI MELAYANG LATAR BELAKANG -->
+<div id="hearts-bg"></div>
+
+<!-- ================= LOADING ================= -->
+<div id="loader">
+  <div class="loader-orbit">
+    <div class="orbit-item">💖</div>
+    <div class="orbit-item">🌸</div>
+    <div class="orbit-item">💗</div>
+    <div class="orbit-item">✨</div>
+    <div class="loader-heart">💗</div>
+  </div>
+  <div class="loader-title">Pink Finance</div>
+  <div class="loader-sub">Sedang menyiapkan dokumenmu dengan penuh cinta... 💕</div>
+  <div class="bar"><div class="bar-isi" id="barIsi"></div></div>
+  <div id="persen">0%</div>
+</div>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginPage" class="hidden">
+  <div class="login-box">
+    <div class="logo">🐰</div>
+    <h2>Selamat Datang! 💕</h2>
+    <p>Masuk untuk mengelola dokumen keuangan</p>
+
+    <div class="input-grup">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Masukkan username">
+    </div>
+    <div class="input-grup">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Masukkan password">
+    </div>
+    <button class="btn" onclick="login()">Masuk 💖</button>
+    <div id="pesanError"></div>
+    <div class="info-demo">Demo → username: <b>admin</b> | password: <b>12345</b></div>
+  </div>
+</div>
+
+<!-- ================= APLIKASI ================= -->
+<div id="app" class="hidden">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="ikon">💗</div>
+      <h3>Pink Finance</h3>
+    </div>
+    <div class="menu-item aktif" id="menu-dashboard" onclick="bukaHalaman('dashboard')">🏠 Dashboard</div>
+    <div class="menu-item" id="menu-dokumen" onclick="bukaHalaman('dokumen')">📁 Dokumen Keuangan</div>
+    <button class="btn-keluar" onclick="logout()">🚪 Keluar</button>
+  </aside>
+
+  <main class="konten">
+
+    <!-- DASHBOARD -->
+    <section id="halaman-dashboard">
+      <div class="header-konten">
+        <h1>Dashboard 🌸</h1>
+        <div class="salam" id="salam">Halo!</div>
+      </div>
+
+      <div class="grid-kartu">
+        <div class="kartu"><div class="emoji">📄</div><h4>Total Dokumen</h4><div class="angka" id="statTotal">0</div></div>
+        <div class="kartu"><div class="emoji">💰</div><h4>Total Nominal</h4><div class="angka" id="statNominal">Rp 0</div></div>
+        <div class="kartu"><div class="emoji">✅</div><h4>Dokumen Selesai</h4><div class="angka" id="statSelesai">0</div></div>
+        <div class="kartu"><div class="emoji">⏳</div><h4>Dokumen Pending</h4><div class="angka" id="statPending">0</div></div>
+      </div>
+
+      <div class="panel">
+        <h3>📊 Nominal per Kategori</h3>
+        <div class="grafik" id="grafik"></div>
+      </div>
+
+      <div class="panel">
+        <h3>🕒 Dokumen Terbaru</h3>
+        <div class="tabel-wrap">
+          <table>
+            <thead><tr><th>Nama</th><th>Kategori</th><th>Tanggal</th><th>Nominal</th></tr></thead>
+            <tbody id="tabelTerbaru"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOKUMEN -->
+    <section id="halaman-dokumen" class="hidden">
+      <div class="header-konten">
+        <h1>Dokumen Keuangan 📁</h1>
+      </div>
+
+      <div class="panel">
+        <h3>➕ Tambah Dokumen Baru</h3>
+        <div class="form-grid">
+          <div class="input-grup"><label>Nama Dokumen</label>
+            <input type="text" id="dNama" placeholder="Contoh: Invoice Januari"></div>
+          <div class="input-grup"><label>Kategori</label>
+            <select id="dKategori">
+              <option>Invoice</option>
+              <option>Kwitansi</option>
+              <option>Laporan</option>
+              <option>Pajak</option>
+              <option>Lainnya</option>
+            </select></div>
+          <div class="input-grup"><label>Tanggal</label>
+            <input type="date" id="dTanggal"></div>
+          <div class="input-grup"><label>Nominal (Rp)</label>
+            <input type="number" id="dNominal" placeholder="0"></div>
+          <div class="input-grup"><label>Status</label>
+            <select id="dStatus">
+              <option value="pending">Pending</option>
+              <option value="selesai">Selesai</option>
+            </select></div>
+        </div>
+        <button class="btn btn-kecil" onclick="tambahDokumen()">Simpan Dokumen 💾</button>
+      </div>
+
+      <div class="panel">
+        <h3>📋 Daftar Dokumen</h3>
+        <input type="text" class="cari" id="cari" placeholder="🔍 Cari dokumen..." oninput="tampilkanDokumen()">
+        <div class="tabel-wrap">
+          <table>
+            <thead>
+              <tr><th>No</th><th>Nama</th><th>Kategori</th><th>Tanggal</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="tabelDokumen"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  /* ========== HATI MELAYANG ========== */
+  (function buatHati(){
+    const wadah = document.getElementById('hearts-bg');
+    const simbol = ['💗','💖','💕','🌸','✨','💝'];
+    for(let i=0;i<18;i++){
+      const h = document.createElement('div');
+      h.className = 'heart-float';
+      h.textContent = simbol[Math.floor(Math.random()*simbol.length)];
+      h.style.left = Math.random()*100 + '%';
+      h.style.fontSize = (14 + Math.random()*26) + 'px';
+      h.style.animationDuration = (8 + Math.random()*10) + 's';
+      h.style.animationDelay = (Math.random()*10) + 's';
+      wadah.appendChild(h);
+    }
+  })();
+
+  /* ========== LOADING ========== */
+  let progres = 0;
+  const barIsi = document.getElementById('barIsi');
+  const persenTeks = document.getElementById('persen');
+
+  const timerLoading = setInterval(()=>{
+    progres += Math.floor(Math.random()*8)+3;
+    if(progres >= 100){
+      progres = 100;
+      clearInterval(timerLoading);
+      setTimeout(selesaiLoading, 500);
+    }
+    barIsi.style.width = progres + '%';
+    persenTeks.textContent = progres + '%';
+  }, 150);
+
+  function selesaiLoading(){
+    document.getElementById('loader').classList.add('selesai');
+    // Cek apakah sudah login sebelumnya
+    if(sessionStorage.getItem('userLogin')){
+      masukAplikasi(sessionStorage.getItem('userLogin'));
+    } else {
+      document.getElementById('loginPage').classList.remove('hidden');
+    }
+  }
+
+  /* ========== LOGIN ========== */
+  const USER_BENAR = 'admin';
+  const PASS_BENAR = '12345';
+
+  function login(){
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+    const err = document.getElementById('pesanError');
+
+    if(u === '' || p === ''){
+      err.textContent = '⚠️ Username dan password wajib diisi ya!';
+      return;
+    }
+    if(u === USER_BENAR && p === PASS_BENAR){
+      sessionStorage.setItem('userLogin', u);
+      err.textContent = '';
+      masukAplikasi(u);
+    } else {
+      err.textContent = '❌ Username atau password salah!';
+    }
+  }
+
+  // Tekan Enter untuk login
+  document.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' && !document.getElementById('loginPage').classList.contains('hidden')){
+      login();
+    }
+  });
+
+  function masukAplikasi(user){
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('salam').textContent = '👋 Halo, ' + user + '!';
+    document.getElementById('dTanggal').valueAsDate = new Date();
+    perbaruiDashboard();
+    tampilkanDokumen();
+    notif('Selamat datang, ' + user + '! 💖');
+  }
+
+  function logout(){
+    sessionStorage.removeItem('userLogin');
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('loginPage').classList.remove('hidden');
+    document.getElementById('username').value = '';
+    document.getElementById('password').value = '';
+  }
+
+  /* ========== NAVIGASI ========== */
+  function bukaHalaman(nama){
+    document.getElementById('halaman-dashboard').classList.toggle('hidden', nama !== 'dashboard');
+    document.getElementById('halaman-dokumen').classList.toggle('hidden', nama !== 'dokumen');
+    document.getElementById('menu-dashboard').classList.toggle('aktif', nama === 'dashboard');
+    document.getElementById('menu-dokumen').classList.toggle('aktif', nama === 'dokumen');
+    if(nama === 'dashboard') perbaruiDashboard();
+  }
+
+  /* ========== DATA DOKUMEN ========== */
+  let dokumen = JSON.parse(localStorage.getItem('dokumenKeuangan')) || [
+    {id:1, nama:'Invoice Supplier ATK', kategori:'Invoice', tanggal:'2026-12-01', nominal:2500000, status:'selesai'},
+    {id:2, nama:'Kwitansi Sewa Kantor', kategori:'Kwitansi', tanggal:'2026-12-03', nominal:5000000, status:'selesai'},
+    {id:3, nama:'Laporan Keuangan November', kategori:'Laporan', tanggal:'2026-12-05', nominal:0, status:'pending'},
+    {id:4, nama:'Bukti Setor Pajak PPh', kategori:'Pajak', tanggal:'2026-12-08', nominal:1200000, status:'pending'}
+  ];
+
+  function simpanData(){
+    localStorage.setItem('dokumenKeuangan', JSON.stringify(dokumen));
+  }
+
+  function rupiah(angka){
+    return 'Rp ' + Number(angka).toLocaleString('id-ID');
+  }
+
+  function tambahDokumen(){
+    const nama = document.getElementById('dNama').value.trim();
+    const kategori = document.getElementById('dKategori').value;
+    const tanggal = document.getElementById('dTanggal').value;
+    const nominal = Number(document.getElementById('dNominal').value) || 0;
+    const status = document.getElementById('dStatus').value;
+
+    if(nama === '' || tanggal === ''){
+      notif('⚠️ Nama dan tanggal wajib diisi!');
+      return;
+    }
+    dokumen.push({id: Date.now(), nama, kategori, tanggal, nominal, status});
+    simpanData();
+    tampilkanDokumen();
+    perbaruiDashboard();
+
+    document.getElementById('dNama').value = '';
+    document.getElementById('dNominal').value = '';
+    notif('Dokumen berhasil disimpan! 🎀');
+  }
+
+  function hapusDokumen(id){
+    if(!confirm('Yakin ingin menghapus dokumen ini?')) return;
+    dokumen = dokumen.filter(d => d.id !== id);
+    simpanData();
+    tampilkanDokumen();
+    perbaruiDashboard();
+    notif('Dokumen dihapus 🗑️');
+  }
+
+  function ubahStatus(id){
+    const d = dokumen.find(x => x.id === id);
+    d.status = d.status === 'pending' ? 'selesai' : 'pending';
+    simpanData();
+    tampilkanDokumen();
+    perbaruiDashboard();
+  }
+
+  function tampilkanDokumen(){
+    const kata = document.getElementById('cari').value.toLowerCase();
+    const tbody = document.getElementById('tabelDokumen');
+    const hasil = dokumen.filter(d =>
+      d.nama.toLowerCase().includes(kata) || d.kategori.toLowerCase().includes(kata)
+    );
+
+    if(hasil.length === 0){
+      tbody.innerHTML = '<tr><td colspan="7" class="kosong">Belum ada dokumen 🌷</td></tr>';
+      return;
+    }
+    tbody.innerHTML = hasil.map((d,i)=>`
+      <tr>
+        <td>${i+1}</td>
+        <td>${d.nama}</td>
+        <td>${d.kategori}</td>
+        <td>${d.tanggal}</td>
+        <td>${rupiah(d.nominal)}</td>
+        <td><span class="badge ${d.status}" onclick="ubahStatus(${d.id})" title="Klik untuk ubah status">
+          ${d.status === 'selesai' ? '✅ Selesai' : '⏳ Pending'}</span></td>
+        <td><button class="btn-hapus" onclick="hapusDokumen(${d.id})">Hapus</button></td>
+      </tr>
+    `).join('');
+  }
+
+  /* ========== DASHBOARD ========== */
+  function perbaruiDashboard(){
+    const total = dokumen.length;
+    const nominal = dokumen.reduce((a,b)=>a+b.nominal,0);
+    const selesai = dokumen.filter(d=>d.status==='selesai').length;
+    const pending = total - selesai;
+
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statNominal').textContent = rupiah(nominal);
+    document.getElementById('statSelesai').textContent = selesai;
+    document.getElementById('statPending').textContent = pending;
+
+    // Grafik per kategori
+    const kategori = ['Invoice','Kwitansi','Laporan','Pajak','Lainnya'];
+    const data = kategori.map(k => dokumen.filter(d=>d.kategori===k).reduce((a,b)=>a+b.nominal,0));
+    const maks = Math.max(...data, 1);
+    const grafik = document.getElementById('grafik');
+    grafik.innerHTML = kategori.map((k,i)=>`
+      <div class="batang-wrap">
+        <div class="batang-nilai">${data[i] >= 1000000 ? (data[i]/1000000).toFixed(1)+' jt' : data[i].toLocaleString('id-ID')}</div>
+        <div class="batang" style="height:0%" data-tinggi="${(data[i]/maks)*80}"></div>
+        <div class="batang-label">${k}</div>
+      </div>
+    `).join('');
+    setTimeout(()=>{
+      document.querySelectorAll('.batang').forEach(b=>{
+        b.style.height = b.dataset.tinggi + '%';
+      });
+    }, 100);
+
+    // Dokumen terbaru
+    const terbaru = [...dokumen].sort((a,b)=> b.tanggal.localeCompare(a.tanggal)).slice(0,5);
+    document.getElementById('tabelTerbaru').innerHTML = terbaru.length
+      ? terbaru.map(d=>`
+          <tr><td>${d.nama}</td><td>${d.kategori}</td><td>${d.tanggal}</td><td>${rupiah(d.nominal)}</td></tr>
+        `).join('')
+      : '<tr><td colspan="4" class="kosong">Belum ada dokumen 🌷</td></tr>';
+  }
+
+  /* ========== NOTIFIKASI ========== */
+  function notif(pesan){
+    const t = document.getElementById('toast');
+    t.textContent = pesan;
+    t.classList.add('tampil');
+    setTimeout(()=> t.classList.remove('tampil'), 2500);
+  }
+</script>
+</body>
+</html>
